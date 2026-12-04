@@ -138,7 +138,7 @@ export default function CollegeHeader({ settings }: CollegeHeaderProps) {
                   <polyline points="10 17 15 12 10 7" />
                   <line x1="15" y1="12" x2="3" y2="12" />
                 </svg>
-                Portal Login
+                DCCPHub Portal &amp; App
               </ViewTransitionLink>
               <span>+63 74 442 2222</span>
             </div>

@@ -44,6 +44,7 @@ const navigationGroups = [
       { label: "Contact us", href: "/contact" },
       { label: "Frequently asked questions", href: "/#faq" },
       { label: "Student portal", href: "/portal" },
+      { label: "DCCP Hub app (Beta)", href: "https://hub.dccp.edu.ph/", external: true },
     ],
   },
   {
@@ -188,19 +189,38 @@ export default function FooterSection({ settings }: FooterSectionProps) {
                 </h2>
                 <div className="mt-4 h-0.5 w-10 bg-secondary" aria-hidden="true" />
                 <ul className="mt-6 space-y-3.5">
-                  {group.links.map((link) => (
-                    <li key={`${group.title}-${link.label}`}>
-                      <Link
-                        href={link.href}
-                        className={`${linkClassName} ${"emphasized" in link && link.emphasized ? "font-semibold text-primary" : ""}`}
-                      >
-                        {link.label}
-                        {"emphasized" in link && link.emphasized ? (
-                          <span className="ml-2 text-secondary" aria-hidden="true">→</span>
-                        ) : null}
-                      </Link>
-                    </li>
-                  ))}
+                  {group.links.map((link) => {
+                    const isExternal = "external" in link && Boolean(link.external)
+                    const isEmphasized = "emphasized" in link && Boolean(link.emphasized)
+                    return (
+                      <li key={`${group.title}-${link.label}`}>
+                        {isExternal ? (
+                          <a
+                            href={link.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={linkClassName}
+                          >
+                            {link.label}
+                            <ExternalLink
+                              className="ml-1.5 mt-1 size-3 shrink-0 text-secondary"
+                              aria-hidden="true"
+                            />
+                          </a>
+                        ) : (
+                          <Link
+                            href={link.href}
+                            className={`${linkClassName} ${isEmphasized ? "font-semibold text-primary" : ""}`}
+                          >
+                            {link.label}
+                            {isEmphasized ? (
+                              <span className="ml-2 text-secondary" aria-hidden="true">→</span>
+                            ) : null}
+                          </Link>
+                        )}
+                      </li>
+                    )
+                  })}
                 </ul>
               </section>
             ))}

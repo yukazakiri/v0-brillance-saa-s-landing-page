@@ -27,9 +27,8 @@ export default function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
     { href: "/", label: "Home" },
     { href: "/about", label: "About" },
     { href: "/courses", label: "Courses" },
-    { href: "/#admissions", label: "Admissions" },
+    { href: "/portal", label: "DCCPHub Portal" },
     { href: "/news", label: "News" },
-    { href: "/#campus-life", label: "Campus" },
     { href: "/#contact", label: "Contact" },
   ]
 

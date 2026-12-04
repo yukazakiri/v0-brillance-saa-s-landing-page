@@ -1,0 +1,120 @@
+/* Minimalist GSAP motion & 3D hardware primitives for /portal (DCCPHub) */
+
+.dccp-line-mask {
+  overflow: hidden;
+  display: block;
+}
+
+/* True 3D double-faced Android handset for GSAP ScrollTrigger showcase */
+.dccp-phone-track {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  perspective: 1650px;
+  will-change: transform;
+}
+
+.dccp-ambient-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(640px, 85vw);
+  height: min(640px, 85vw);
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(4px);
+  will-change: background, transform, opacity;
+}
+
+.dccp-phone-3d {
+  position: relative;
+  height: clamp(410px, 60vh, 590px);
+  aspect-ratio: 318 / 688;
+  width: auto;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+
+.dccp-phone-face {
+  position: absolute;
+  inset: 0;
+  padding: 9px;
+  border-radius: 44px;
+  background: #0e131c;
+  box-shadow:
+    0 26px 70px -18px rgba(15, 25, 42, 0.34),
+    0 8px 24px -8px rgba(15, 25, 42, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.dccp-face-front {
+  transform: rotateY(0deg) translateZ(1px);
+}
+
+.dccp-face-back {
+  transform: rotateY(180deg) translateZ(1px);
+}
+
+.dccp-phone-face::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #000;
+  z-index: 4;
+  box-shadow: 0 0 0 1.5px #1e2533;
+}
+
+.dccp-phone-face::after {
+  content: "";
+  position: absolute;
+  right: -2.5px;
+  top: 22%;
+  width: 2.5px;
+  height: 11%;
+  border-radius: 0 2px 2px 0;
+  background: #273041;
+  box-shadow: 0 82px 0 0 #273041;
+}
+
+.dccp-phone-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 35px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.dccp-phone-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+@media (max-width: 860px) {
+  .dccp-phone-3d {
+    height: clamp(310px, 43vh, 410px);
+  }
+  .dccp-phone-face {
+    padding: 7px;
+    border-radius: 34px;
+  }
+  .dccp-phone-screen {
+    border-radius: 27px;
+  }
+}

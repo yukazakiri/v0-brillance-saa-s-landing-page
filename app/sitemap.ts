@@ -22,8 +22,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/portal",
   ].map((path) => ({
     url: `${baseUrl}${path}`,
+    lastModified: new Date(),
     changeFrequency: "weekly",
-    priority: path === "" ? 1 : 0.7,
+    priority: path === "" ? 1 : path === "/portal" ? 0.9 : 0.7,
+    ...(path === "/portal"
+      ? {
+          images: [
+            `${baseUrl}/images/dccp-hub/og-image.png`,
+            `${baseUrl}/images/student-portal-dashboard.png`,
+            `${baseUrl}/images/dccp-hub/grades-overview.jpg`,
+            `${baseUrl}/images/dccp-hub/tuition-finance.jpg`,
+          ],
+        }
+      : {}),
   }));
 
   const newsRoutes: MetadataRoute.Sitemap = postSlugs.map((slug) => ({
