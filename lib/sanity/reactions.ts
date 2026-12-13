@@ -247,6 +247,7 @@ export async function updateArticleReaction({
   });
 
   let transaction = client
+    .withConfig({ token: process.env.SANITY_API_TOKEN })
     .transaction()
     .createIfNotExists({
       _id: summaryId,

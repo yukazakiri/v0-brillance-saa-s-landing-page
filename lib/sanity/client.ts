@@ -1,3 +1,5 @@
+import "server-only";
+
 import { createClient } from "next-sanity";
 
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "4pzjiopf";
@@ -11,7 +13,7 @@ export const client = createClient({
   apiVersion,
   useCdn: false,
   perspective: "published",
-  token: process.env.SANITY_API_TOKEN,
+  token: process.env.SANITY_API_READ_TOKEN || process.env.SANITY_API_TOKEN,
 });
 
 // Preview client for draft content (use in preview routes)
