@@ -46,34 +46,15 @@ export async function POST(request: Request) {
       )
     }
 
-    const resendApiKey = process.env.RESEND_API_KEY
-    const recipientEmail =
-      process.env.CONTACT_EMAIL_TO ||
-      process.env.NEXT_PUBLIC_CONTACT_EMAIL ||
-      "baguio-campus@dccph.edu.ph"
-    const fromAddress =
-      process.env.CONTACT_EMAIL_FROM || "Data Center College <onboarding@resend.dev>"
+    const resendApiKey = process.env.RESEND_API_KEY?.trim()
+    const recipientEmail = process.env.CONTACT_EMAIL_TO?.trim()
+    const fromAddress = process.env.CONTACT_EMAIL_FROM?.trim()
 
-    // If Resend API key is not yet configured, log submission gracefully for dev testing
-    if (!resendApiKey) {
-      console.info("[Contact Form Received - Dev / Simulation Mode]:", {
-        to: recipientEmail,
-        from: trimmedEmail,
-        name: trimmedName,
-        category: cleanCategory,
-        subject: cleanSubject,
-        message: trimmedMessage,
-        timestamp: new Date().toISOString(),
-      })
-
+    // Do not accept or log inquiries without a verified delivery configuration.
+    if (!resendApiKey || !recipientEmail || !fromAddress) {
       return NextResponse.json(
-        {
-          success: true,
-          mocked: true,
-          message:
-            "Thank you! Your message was received (Simulation mode: add RESEND_API_KEY to send live email).",
-        },
-        { status: 200 }
+        { error: "The online contact form is temporarily unavailable. Please use the contact details on this page." },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
       )
     }
 
