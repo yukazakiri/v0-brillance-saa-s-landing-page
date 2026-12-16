@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 
+import CourseOfferBanner from "@/components/banners/course-offer-banner";
+import FloatingOfferBanner from "@/components/banners/floating-offer-banner";
 import CollegeHeader from "@/components/college-header";
+import CampusEventsSection from "@/components/engagement/campus-events-section";
+import CampusPollCard from "@/components/engagement/campus-poll-card";
 import FooterSection from "@/components/footer-section";
 import NewsPageContent from "@/components/news-page-content";
+import { loadPageBanners } from "@/lib/banners/data";
+import { fetchUnifiedCampusEvents } from "@/lib/events/unified-events";
 import { getFacebookPosts } from "@/lib/facebook";
 import { combineAndSortPosts } from "@/lib/unified-posts";
 import { buildImageUrl } from "@/lib/sanity/image";
@@ -64,7 +70,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewsPage() {
-  const [articles, settings, facebookPostsResult] = await Promise.all([
+  const [articles, settings, facebookPostsResult, campusEvents] = await Promise.all([
     fetchAllPosts().catch((error) => {
       console.error("Error fetching Sanity news:", error);
       return [] as Article[];
@@ -77,7 +83,13 @@ export default async function NewsPage() {
       console.error("Error fetching Facebook news:", error);
       return { posts: [] };
     }),
+    fetchUnifiedCampusEvents(6).catch(() => []),
   ]);
+
+  const { banners, enrollmentStatus } = await loadPageBanners(
+    { pathname: "/news" },
+    settings,
+  );
 
   const siteSettings: Settings = settings ?? {
     _id: "default",
@@ -92,8 +104,29 @@ export default async function NewsPage() {
 
   return (
     <>
-      <CollegeHeader settings={siteSettings} />
+      <CollegeHeader
+        settings={siteSettings}
+        topBanners={banners.topRibbons}
+        enrollmentStatus={enrollmentStatus}
+      />
+      {banners.courseCallouts.length > 0 ? (
+        <div className="w-full max-w-[1240px] mx-auto px-4 sm:px-6 md:px-8 pt-32">
+          <CourseOfferBanner banners={banners.courseCallouts} />
+        </div>
+      ) : null}
       <NewsPageContent posts={unifiedPosts} settings={siteSettings} />
+      <div className="w-full max-w-[1240px] mx-auto px-4 sm:px-6 md:px-8 pb-12">
+        <CampusPollCard />
+      </div>
+      <CampusEventsSection
+        events={campusEvents}
+        schoolYear={enrollmentStatus.school_year}
+        semester={enrollmentStatus.semester}
+      />
+      <FloatingOfferBanner
+        floatingCards={banners.floatingCards}
+        modals={banners.modals}
+      />
       <FooterSection settings={siteSettings} />
     </>
   );

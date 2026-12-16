@@ -3,6 +3,7 @@ import { fetchSettings } from "@/lib/sanity/queries"
 import type { Settings } from "@/lib/sanity/types"
 import CollegeHeader from "@/components/college-header"
 import FooterSection from "@/components/footer-section"
+import { loadPageBanners } from "@/lib/banners/data"
 import Link from "next/link"
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 
 export default async function AlumniPage() {
     const settings = await fetchSettings()
+    const { banners, enrollmentStatus } = await loadPageBanners({ pathname: "/alumni" }, settings)
 
     const siteSettings: Settings = settings ?? {
         _id: "default",
@@ -22,7 +24,11 @@ export default async function AlumniPage() {
 
     return (
         <>
-            <CollegeHeader settings={siteSettings} />
+            <CollegeHeader
+                settings={siteSettings}
+                topBanners={banners.topRibbons}
+                enrollmentStatus={enrollmentStatus}
+            />
 
             <main className="w-full flex flex-col items-center pt-24 pb-0 min-h-screen">
                 {/* Hero Section */}

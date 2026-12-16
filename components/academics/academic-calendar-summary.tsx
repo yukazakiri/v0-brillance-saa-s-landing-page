@@ -1,7 +1,8 @@
-import { Calendar, CheckCircle, Clock, FileCheck, UserCheck } from "lucide-react"
+import { Calendar } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
+import type { KoakademyEnrollmentStatus } from "@/lib/koakademy/types"
 
 const TERMS = [
   {
@@ -53,13 +54,48 @@ const ENROLLMENT_STEPS = [
   },
 ]
 
-export default function AcademicCalendarSummary() {
+type AcademicCalendarSummaryProps = {
+  enrollmentStatus?: KoakademyEnrollmentStatus | null
+}
+
+export default function AcademicCalendarSummary({
+  enrollmentStatus,
+}: AcademicCalendarSummaryProps = {}) {
+  const activeSemesterNum = enrollmentStatus?.semester_number
+  const schoolYear = enrollmentStatus?.school_year
+  const isLive = enrollmentStatus?.source === "live"
+  const enrollmentOpen = Boolean(
+    isLive &&
+      enrollmentStatus?.online_enrollment_enabled &&
+      !enrollmentStatus?.portal_maintenance,
+  )
+
+  const dynamicTerms = TERMS.map((t, idx) => {
+    if (idx === 0 && activeSemesterNum === 1) {
+      return {
+        ...t,
+        status: enrollmentOpen
+          ? `Enrollment Open · SY ${schoolYear}`
+          : `Active Term · SY ${schoolYear}`,
+      }
+    }
+    if (idx === 1 && activeSemesterNum === 2) {
+      return {
+        ...t,
+        status: enrollmentOpen
+          ? `Enrollment Open · SY ${schoolYear}`
+          : `Active Term · SY ${schoolYear}`,
+      }
+    }
+    return t
+  })
+
   return (
     <section id="calendar" className="w-full border-b border-border bg-background py-16 sm:py-20 md:py-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-8">
         <div className="flex flex-col gap-3">
           <span className="font-mono text-xs uppercase tracking-[0.24em] text-muted-foreground">
-            Schedules & Planning
+            Schedules & Planning{schoolYear ? ` · SY ${schoolYear}` : ""}
           </span>
           <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl md:text-5xl">
             Academic Calendar & Admission Steps
@@ -72,7 +108,7 @@ export default function AcademicCalendarSummary() {
 
         {/* 3 Term Cards */}
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {TERMS.map((t, idx) => (
+          {dynamicTerms.map((t, idx) => (
             <Card
               key={idx}
               className="flex flex-col justify-between rounded-xl border border-border bg-card p-6 shadow-xs transition-colors hover:border-primary/40"

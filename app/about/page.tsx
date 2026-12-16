@@ -6,6 +6,7 @@ import { buildImageUrl } from "@/lib/sanity/image"
 import type { Settings } from "@/lib/sanity/types"
 import CollegeHeader from "@/components/college-header"
 import FooterSection from "@/components/footer-section"
+import { loadPageBanners } from "@/lib/banners/data"
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await fetchSettings()
@@ -46,6 +47,7 @@ function Badge({ icon, text }: { icon: React.ReactNode; text: string }) {
 
 export default async function AboutPage() {
   const settings = await fetchSettings()
+  const { banners, enrollmentStatus } = await loadPageBanners({ pathname: "/about" }, settings)
 
   const siteSettings: Settings = settings ?? {
     _id: "default",
@@ -72,7 +74,11 @@ export default async function AboutPage() {
 
   return (
     <>
-      <CollegeHeader settings={siteSettings} />
+      <CollegeHeader
+        settings={siteSettings}
+        topBanners={banners.topRibbons}
+        enrollmentStatus={enrollmentStatus}
+      />
 
       <main className="w-full flex flex-col items-center pt-24 pb-0 min-h-screen">
         {/* Hero Section - Typography Focused */}

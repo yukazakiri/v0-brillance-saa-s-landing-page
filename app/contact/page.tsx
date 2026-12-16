@@ -7,6 +7,7 @@ import type { Settings } from "@/lib/sanity/types"
 import CollegeHeader from "@/components/college-header"
 import FooterSection from "@/components/footer-section"
 import ContactSection from "@/components/contact-section"
+import { loadPageBanners } from "@/lib/banners/data"
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await fetchSettings()
@@ -21,6 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContactPage() {
   const settings = await fetchSettings()
+  const { banners, enrollmentStatus } = await loadPageBanners({ pathname: "/contact" }, settings)
 
   const siteSettings: Settings = settings ?? {
     _id: "default",
@@ -31,7 +33,11 @@ export default async function ContactPage() {
 
   return (
     <>
-      <CollegeHeader settings={siteSettings} />
+      <CollegeHeader
+        settings={siteSettings}
+        topBanners={banners.topRibbons}
+        enrollmentStatus={enrollmentStatus}
+      />
 
       <main className="w-full pt-28 sm:pt-32 min-h-screen">
         {/* Breadcrumb banner */}

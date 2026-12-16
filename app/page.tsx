@@ -11,6 +11,8 @@ export const revalidate = 60;
 import HomepagePathfinderSection from "@/components/admissions/homepage-pathfinder-section";
 import CourseOfferBanner from "@/components/banners/course-offer-banner";
 import FloatingOfferBanner from "@/components/banners/floating-offer-banner";
+import CampusEventsSection from "@/components/engagement/campus-events-section";
+import CampusPulseStrip from "@/components/engagement/campus-pulse-strip";
 import CTASection from "@/components/cta-section";
 import AboutSection from "@/components/about-section";
 import CollegeHeader from "@/components/college-header";
@@ -21,6 +23,7 @@ import FAQSection from "@/components/faq-section";
 import FooterSection from "@/components/footer-section";
 import NewsAnnouncementsSection from "@/components/news-announcements-section";
 import { loadPageBanners } from "@/lib/banners/data";
+import { fetchUnifiedCampusEvents } from "@/lib/events/unified-events";
 
 export default async function LandingPage() {
   let newsArticles: Awaited<ReturnType<typeof fetchLatestPosts>> = [];
@@ -38,10 +41,10 @@ export default async function LandingPage() {
     // Continue with empty data if Sanity is unavailable
   }
 
-  const { banners, enrollmentStatus } = await loadPageBanners(
-    { pathname: "/" },
-    settings,
-  );
+  const [{ banners, enrollmentStatus }, campusEvents] = await Promise.all([
+    loadPageBanners({ pathname: "/" }, settings),
+    fetchUnifiedCampusEvents(6),
+  ]);
 
   // Provide default values if settings are not available
   const siteSettings: Settings = settings ?? {
@@ -61,12 +64,18 @@ export default async function LandingPage() {
         enrollmentStatus={enrollmentStatus}
       />
       <CollegeHero settings={siteSettings} enrollmentStatus={enrollmentStatus} />
+      <CampusPulseStrip enrollmentStatus={enrollmentStatus} />
       {banners.courseCallouts.length > 0 ? (
         <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 md:px-8 pt-6">
           <CourseOfferBanner banners={banners.courseCallouts} />
         </div>
       ) : null}
       <NewsAnnouncementsSection articles={newsArticles} />
+      <CampusEventsSection
+        events={campusEvents}
+        schoolYear={enrollmentStatus.school_year}
+        semester={enrollmentStatus.semester}
+      />
       <AboutSection settings={siteSettings} />
       <CoursesAndProgramsSection
         courses={courses}
