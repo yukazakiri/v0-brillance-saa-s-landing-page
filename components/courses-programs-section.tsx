@@ -10,9 +10,12 @@ import {
 } from "lucide-react";
 
 import ContactCtaBar from "@/components/contact-cta-bar";
+import EnrollmentStatusBadge from "@/components/banners/enrollment-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { resolveCourseEnrollmentBadge } from "@/lib/banners/resolver";
+import type { KoakademyEnrollmentStatus } from "@/lib/koakademy/types";
 import type { Course } from "@/lib/sanity/types";
 import { getImageAlt, getImageUrl } from "@/lib/sanity/image";
 import { formatCourseDeliveryMode } from "@/lib/sanity/course-formatters";
@@ -20,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 type CoursesAndProgramsSectionProps = {
   courses?: Course[];
+  enrollmentStatus?: KoakademyEnrollmentStatus | null;
   contact?: {
     phone?: string;
     email?: string;
@@ -66,12 +70,19 @@ const CATEGORY_DETAILS: Array<Omit<ProgramCategory, "programs">> = [
   },
 ];
 
-function ProgramCard({ program }: { program: Course }) {
+function ProgramCard({
+  program,
+  enrollmentStatus,
+}: {
+  program: Course;
+  enrollmentStatus?: KoakademyEnrollmentStatus | null;
+}) {
   const imageUrl = getImageUrl(program.heroImage, 600, 340);
   const imageAlt = getImageAlt(program.heroImage, program.title);
   const studyLoad = program.creditHours
     ? `${program.creditHours} Units`
     : program.trainingHours ?? "Not listed";
+  const statusBadge = resolveCourseEnrollmentBadge(program, enrollmentStatus);
 
   return (
     <article className="group relative flex flex-col justify-between rounded-2xl border border-border bg-card overflow-hidden shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
@@ -87,9 +98,12 @@ function ProgramCard({ program }: { program: Course }) {
 
           {/* Top badges */}
           <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 z-10">
-            <Badge variant="outline" className="bg-background/85 font-mono text-[10px] uppercase backdrop-blur-md">
-              {program.credential || "Program"}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant="outline" className="bg-background/85 font-mono text-[10px] uppercase backdrop-blur-md">
+                {program.credential || "Program"}
+              </Badge>
+              <EnrollmentStatusBadge badge={statusBadge} />
+            </div>
 
             {program.badge && (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/90 text-white backdrop-blur-md px-2 py-0.5 text-[10px] font-bold shadow-xs">
@@ -166,6 +180,7 @@ function ProgramCard({ program }: { program: Course }) {
 
 export default function CoursesAndProgramsSection({
   courses = [],
+  enrollmentStatus,
   contact,
 }: CoursesAndProgramsSectionProps) {
   const programCategories = useMemo(() => {
@@ -267,7 +282,11 @@ export default function CoursesAndProgramsSection({
                 {/* Program Cards Grid */}
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {category.programs.slice(0, 3).map((program) => (
-                    <ProgramCard key={program.id} program={program} />
+                    <ProgramCard
+                      key={program.id}
+                      program={program}
+                      enrollmentStatus={enrollmentStatus}
+                    />
                   ))}
                 </div>
               </TabsContent>

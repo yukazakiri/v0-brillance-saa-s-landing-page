@@ -1,6 +1,9 @@
 import Link from "next/link"
 import { ArrowRight, Clock, Sparkles } from "lucide-react"
 
+import EnrollmentStatusBadge from "@/components/banners/enrollment-status-badge"
+import { resolveCourseEnrollmentBadge } from "@/lib/banners/resolver"
+import type { KoakademyEnrollmentStatus } from "@/lib/koakademy/types"
 import type { Course } from "@/lib/sanity/types"
 import { getImageAlt, getImageUrl } from "@/lib/sanity/image"
 import { hasCourseFinancialAidInfo } from "@/lib/sanity/course-formatters"
@@ -19,6 +22,7 @@ type CourseCardProps = {
   showContactActions?: boolean
   priorityTag?: string
   variant?: "default" | "compact"
+  enrollmentStatus?: KoakademyEnrollmentStatus | null
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -35,10 +39,12 @@ export default function CourseCard({
   showContactActions = false,
   priorityTag,
   variant = "default",
+  enrollmentStatus,
 }: CourseCardProps) {
   const imageUrl = getImageUrl(course.heroImage, 1200, 675)
   const imageAlt = getImageAlt(course.heroImage, course.title)
   const catStyle = CATEGORY_COLORS[course.category] || CATEGORY_COLORS.ched
+  const statusBadge = resolveCourseEnrollmentBadge(course, enrollmentStatus)
 
   if (variant === "compact") {
     return (
@@ -107,6 +113,7 @@ export default function CourseCard({
             <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider backdrop-blur-md bg-background/80", catStyle)}>
               {course.credential || "Program"}
             </span>
+            <EnrollmentStatusBadge badge={statusBadge} />
             {hasCourseFinancialAidInfo(course) && (
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-background/80 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400 backdrop-blur-md">
                 <Sparkles className="size-2.5" />

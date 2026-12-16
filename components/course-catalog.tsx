@@ -35,6 +35,12 @@ import { Button } from "@/components/ui/button"
 import CourseQuickViewModal from "@/components/course-quick-view-modal"
 import CourseComparisonModal from "@/components/course-comparison-modal"
 import CoursePathfinder, { type PathfinderFilters } from "@/components/course-pathfinder"
+import CourseOfferBanner from "@/components/banners/course-offer-banner"
+import EnrollmentStatusBadge from "@/components/banners/enrollment-status-badge"
+import CourseApplyAction from "@/components/admissions/course-apply-action"
+import { resolveCourseEnrollmentBadge } from "@/lib/banners/resolver"
+import type { ResolvedBanner } from "@/lib/banners/types"
+import type { KoakademyEnrollmentStatus } from "@/lib/koakademy/types"
 import { hasCourseFinancialAidInfo } from "@/lib/sanity/course-formatters"
 import { hasSubjectArea } from "@/lib/sanity/subject-areas"
 import { compareCourseDurations, isFastTrackDuration } from "@/lib/course-duration"
@@ -42,6 +48,8 @@ import { compareCourseDurations, isFastTrackDuration } from "@/lib/course-durati
 type CourseCatalogProps = {
   courses: Course[]
   initialCategory?: string
+  enrollmentStatus?: KoakademyEnrollmentStatus | null
+  bannersByCategory?: Record<string, ResolvedBanner[]>
   contact?: {
     phone?: string
     email?: string
@@ -80,7 +88,13 @@ function normalizeCategory(value?: string): CategoryKey {
   return "all"
 }
 
-export default function CourseCatalog({ courses, initialCategory, contact }: CourseCatalogProps) {
+export default function CourseCatalog({
+  courses,
+  initialCategory,
+  enrollmentStatus,
+  bannersByCategory,
+  contact,
+}: CourseCatalogProps) {
   const requestedCategory = normalizeCategory(initialCategory)
   const [category, setCategory] = useState<CategoryKey>(
     requestedCategory === "all" ||
@@ -208,8 +222,19 @@ export default function CourseCatalog({ courses, initialCategory, contact }: Cou
   const hasActiveFilters =
     category !== "all" || quickFilter !== "all" || Boolean(normalizedQuery) || sortBy !== "featured"
 
+  const activeCategoryBanners = useMemo(() => {
+    if (!bannersByCategory) return []
+    const matched = bannersByCategory[category] ?? []
+    if (matched.length > 0) return matched
+    return category === "all" ? (bannersByCategory.all ?? []) : []
+  }, [bannersByCategory, category])
+
   return (
     <div className="w-full flex flex-col gap-8">
+      {activeCategoryBanners.length > 0 ? (
+        <CourseOfferBanner banners={activeCategoryBanners} />
+      ) : null}
+
       {courses.length > 0 && (
         <div className="flex items-center justify-between text-xs text-muted-foreground border-b border-border/40 pb-3">
           <span>Looking for a tailored path?</span>
@@ -373,6 +398,7 @@ export default function CourseCatalog({ courses, initialCategory, contact }: Cou
             const cleanSummary = course.summary
 
             const roles = (course.careerPaths || course.outcomes || []).slice(0, 2)
+            const statusBadge = resolveCourseEnrollmentBadge(course, enrollmentStatus)
 
             return (
               <article
@@ -396,6 +422,7 @@ export default function CourseCatalog({ courses, initialCategory, contact }: Cou
                       </span>
                       <span>·</span>
                       <span>{course.duration}</span>
+                      <EnrollmentStatusBadge badge={statusBadge} />
                       {hasCourseFinancialAidInfo(course) && (
                         <>
                           <span>·</span>
@@ -429,7 +456,14 @@ export default function CourseCatalog({ courses, initialCategory, contact }: Cou
                         </div>
                       )}
 
-                      <div className="flex items-center gap-4 ml-auto sm:ml-0">
+                      <div className="flex flex-wrap items-center gap-3 ml-auto sm:ml-0">
+                        <CourseApplyAction
+                          course={course}
+                          enrollmentStatus={enrollmentStatus}
+                          size="sm"
+                          className="h-8 px-4 text-[11px]"
+                        />
+
                         <Link
                           href={`/courses/${course.slug}`}
                           className="inline-flex items-center gap-1 font-medium text-foreground hover:underline underline-offset-4"

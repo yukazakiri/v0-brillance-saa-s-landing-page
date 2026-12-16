@@ -1,16 +1,22 @@
 "use client";
 
+import type { KoakademyEnrollmentStatus } from "@/lib/koakademy/types";
 import type { Settings } from "@/lib/sanity/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import ViewTransitionLink from "./view-transition-link";
+import CustomInquiryModal from "./admissions/custom-inquiry-modal";
 
 interface CollegeHeroProps {
   settings: Settings;
+  enrollmentStatus?: KoakademyEnrollmentStatus | null;
 }
 
-export default function CollegeHero({ settings }: CollegeHeroProps) {
+export default function CollegeHero({
+  settings,
+  enrollmentStatus,
+}: CollegeHeroProps) {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [shsInquiryOpen, setShsInquiryOpen] = useState(false);
 
   const campusImages = [
     {
@@ -86,11 +92,26 @@ export default function CollegeHero({ settings }: CollegeHeroProps) {
       <div className="relative z-20 w-full px-6 sm:px-10 md:px-20 lg:px-24 flex flex-col justify-center items-start h-full">
         <div className="max-w-3xl flex flex-col items-start gap-8">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-background/80 backdrop-blur-md border border-[rgba(26,58,82,0.1)] rounded-full animate-in fade-in slide-in-from-bottom-4 duration-700 shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-primtext-primary"></span>
-            <span className="text-primary text-xs font-semibold uppercase tracking-wider">
-              Est. 1970 — Baguio City
-            </span>
+          <div className="flex flex-wrap items-center gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-background/80 backdrop-blur-md border border-[rgba(26,58,82,0.1)] rounded-full shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-primary"></span>
+              <span className="text-primary text-xs font-semibold uppercase tracking-wider">
+                Est. 1970 — Baguio City
+              </span>
+            </div>
+            {enrollmentStatus?.source === "live" &&
+            enrollmentStatus.online_enrollment_enabled &&
+            !enrollmentStatus.portal_maintenance ? (
+              <Link
+                href="/apply"
+                className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50/90 backdrop-blur-md border border-emerald-500/30 rounded-full shadow-sm hover:bg-emerald-100/90 transition-colors"
+              >
+                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-emerald-900 text-xs font-semibold">
+                  {enrollmentStatus.semester} Enrollment Open
+                </span>
+              </Link>
+            ) : null}
           </div>
 
           {/* Heading */}
@@ -148,9 +169,22 @@ export default function CollegeHero({ settings }: CollegeHeroProps) {
             >
               Explore Courses
             </Link>
+            <button
+              type="button"
+              onClick={() => setShsInquiryOpen(true)}
+              className="px-6 py-4 bg-[#242854]/90 text-white font-medium rounded-md hover:bg-[#242854] transition-all shadow-md hover:shadow-lg"
+            >
+              SHS Inquiry
+            </button>
           </div>
         </div>
       </div>
+
+      <CustomInquiryModal
+        isOpen={shsInquiryOpen}
+        onOpenChange={setShsInquiryOpen}
+        preset={{ level: "shs", mode: "shs_inquiry", source: "homepage-hero" }}
+      />
 
       {/* BOTTOM STATS - Floating Overlay */}
       <div className="absolute bottom-0 left-0 right-0 z-20 border-t border-x border-[rgba(26,58,82,0.12)] bg-background backdrop-blur-md">

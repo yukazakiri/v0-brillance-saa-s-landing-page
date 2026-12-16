@@ -9,14 +9,23 @@ import { useState, useEffect, useRef } from "react";
 import MobileMenu from "./mobile-menu";
 import ViewTransitionLink from "./view-transition-link";
 import ApplicationModal from "./application-modal";
+import TopAnnouncementRibbon from "@/components/banners/top-announcement-ribbon";
 import { ApplyButton } from "@/components/ui/apply-button";
 import { useViewTransition } from "@/components/view-transitions/view-transition-provider";
+import type { ResolvedBanner } from "@/lib/banners/types";
+import type { KoakademyEnrollmentStatus } from "@/lib/koakademy/types";
 
 interface CollegeHeaderProps {
   settings: Settings;
+  topBanners?: ResolvedBanner[];
+  enrollmentStatus?: KoakademyEnrollmentStatus | null;
 }
 
-export default function CollegeHeader({ settings }: CollegeHeaderProps) {
+export default function CollegeHeader({
+  settings,
+  topBanners = [],
+  enrollmentStatus,
+}: CollegeHeaderProps) {
   const pathname = usePathname();
   const { getDirectionForRoute } = useViewTransition();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -88,6 +97,17 @@ export default function CollegeHeader({ settings }: CollegeHeaderProps) {
             : "bg-transparent border-b border-transparent"
           }`}
       >
+        {/* OFFER & ANNOUNCEMENT RIBBON */}
+        {topBanners.length > 0 ? (
+          <div
+            className={`w-full overflow-hidden transition-all duration-500 ease-in-out ${
+              scrolled ? "max-h-0 opacity-0" : "max-h-[84px] opacity-100"
+            }`}
+          >
+            <TopAnnouncementRibbon banners={topBanners} />
+          </div>
+        ) : null}
+
         {/* UTILITY BAR (Top Hat) */}
         {/* Collapses height and opacity on scroll */}
         <div
@@ -253,6 +273,7 @@ export default function CollegeHeader({ settings }: CollegeHeaderProps) {
       <ApplicationModal
         isOpen={applicationModalOpen}
         onOpenChange={setApplicationModalOpen}
+        enrollmentStatus={enrollmentStatus}
       />
     </>
   );

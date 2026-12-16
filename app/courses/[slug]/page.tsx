@@ -20,10 +20,14 @@ import {
   Sparkles,
 } from "lucide-react"
 
+import CourseApplyAction from "@/components/admissions/course-apply-action"
+import CourseOfferBanner from "@/components/banners/course-offer-banner"
+import EnrollmentStatusBadge from "@/components/banners/enrollment-status-badge"
+import FloatingOfferBanner from "@/components/banners/floating-offer-banner"
 import CollegeHeader from "@/components/college-header"
 import FooterSection from "@/components/footer-section"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { loadPageBanners } from "@/lib/banners/data"
+import { resolveCourseEnrollmentBadge } from "@/lib/banners/resolver"
 import { buildImageUrl } from "@/lib/sanity/image"
 import { formatCourseDeliveryMode } from "@/lib/sanity/course-formatters"
 import {
@@ -104,6 +108,17 @@ export default async function CourseDetailPage({
 
   if (!course) notFound()
 
+  const { banners, enrollmentStatus } = await loadPageBanners(
+    {
+      pathname: `/courses/${slug}`,
+      level: course.offeringCategory,
+      courseId: course._id,
+      courseSlug: slug,
+      courseCode: course.code,
+    },
+    settings,
+  )
+
   const siteSettings: Settings = settings ?? {
     _id: "default",
     _type: "settings",
@@ -135,10 +150,15 @@ export default async function CourseDetailPage({
       : "Not listed"
     : course.trainingHours ?? "Not listed"
 
-  const applyHref = course.cta?.url || "/apply"
-  const applyLabel = course.cta?.label || "Apply for Admission"
-
   const syllabusUrl = course.syllabus?.asset?.url
+  const courseForAction = {
+    title: course.title,
+    category: course.offeringCategory,
+    code: course.code,
+    enrollmentCtaMode: course.enrollmentCtaMode,
+    cta: course.cta,
+  }
+  const statusBadge = resolveCourseEnrollmentBadge(courseForAction, enrollmentStatus)
 
   const allCareerRoles = Array.from(
     new Set([
@@ -149,9 +169,19 @@ export default async function CourseDetailPage({
 
   return (
     <>
-      <CollegeHeader settings={siteSettings} />
+      <CollegeHeader
+        settings={siteSettings}
+        topBanners={banners.topRibbons}
+        enrollmentStatus={enrollmentStatus}
+      />
 
-      <main className="min-h-screen w-full pt-28 pb-20 bg-background text-foreground">
+      <main className="min-h-screen w-full pt-36 pb-20 bg-background text-foreground">
+        {banners.courseCallouts.length > 0 ? (
+          <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8 pb-8">
+            <CourseOfferBanner banners={banners.courseCallouts} />
+          </div>
+        ) : null}
+
         {/* Minimalist Header */}
         <section className="mx-auto w-full max-w-[1240px] px-6 sm:px-8 pb-12 border-b border-border/60">
           <div className="flex flex-col gap-6 max-w-3xl">
@@ -166,10 +196,13 @@ export default async function CourseDetailPage({
 
             {/* Tag & Title */}
             <div>
-              <span className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                {categoryInfo.label}
-                {course.credential && ` · ${course.credential}`}
-              </span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
+                  {categoryInfo.label}
+                  {course.credential && ` · ${course.credential}`}
+                </span>
+                <EnrollmentStatusBadge badge={statusBadge} />
+              </div>
               <h1 className="mt-2 font-serif text-3xl sm:text-5xl md:text-6xl font-normal tracking-tight text-foreground leading-[1.08]">
                 {course.title}
               </h1>
@@ -183,30 +216,34 @@ export default async function CourseDetailPage({
             )}
 
             {/* Actions */}
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <Button asChild size="default" className="rounded-full px-6 text-xs font-medium">
-                <Link href={applyHref}>{applyLabel}</Link>
-              </Button>
+            <div className="flex flex-wrap items-start gap-4 pt-2">
+              <CourseApplyAction
+                course={courseForAction}
+                enrollmentStatus={enrollmentStatus}
+                showSublabel
+              />
 
-              {admissionsEmail && (
-                <a
-                  href={`mailto:${admissionsEmail}`}
-                  className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4"
-                >
-                  Inquire with Admissions
-                </a>
-              )}
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                {admissionsEmail && (
+                  <a
+                    href={`mailto:${admissionsEmail}`}
+                    className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4"
+                  >
+                    Inquire with Admissions
+                  </a>
+                )}
 
-              {syllabusUrl && (
-                <a
-                  href={syllabusUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4 ml-2"
-                >
-                  Download Syllabus (PDF)
-                </a>
-              )}
+                {syllabusUrl && (
+                  <a
+                    href={syllabusUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4"
+                  >
+                    Download Syllabus (PDF)
+                  </a>
+                )}
+              </div>
             </div>
           </div>
 
@@ -380,15 +417,24 @@ export default async function CourseDetailPage({
             <div>
               <h3 className="font-serif text-xl text-foreground">Ready to begin?</h3>
               <p className="text-xs text-muted-foreground">
-                Contact admissions for current intake dates and requirements.
+                {course.offeringCategory === "shs"
+                  ? "Submit a custom Senior High inquiry for DepEd voucher verification and strand guidance."
+                  : "Start your application online or contact admissions for intake dates and requirements."}
               </p>
             </div>
-            <Button asChild size="default" className="rounded-full px-6 text-xs font-medium shrink-0">
-              <Link href={applyHref}>{applyLabel}</Link>
-            </Button>
+            <CourseApplyAction
+              course={courseForAction}
+              enrollmentStatus={enrollmentStatus}
+              className="shrink-0"
+            />
           </section>
         </div>
       </main>
+
+      <FloatingOfferBanner
+        floatingCards={banners.floatingCards}
+        modals={banners.modals}
+      />
 
       <FooterSection settings={siteSettings} />
     </>
