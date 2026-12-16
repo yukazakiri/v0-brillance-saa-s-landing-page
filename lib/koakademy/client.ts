@@ -8,7 +8,7 @@ import type {
 
 const DEFAULT_PORTAL_URL = "https://portal.dccp.edu.ph";
 const FETCH_TIMEOUT_MS = 3500;
-const REVALIDATE_SECONDS = 60;
+const REVALIDATE_SECONDS = 15;
 
 export function getKoakademyBaseUrl(): string {
   const raw =
@@ -49,6 +49,7 @@ async function fetchKoakademyJson<T>(path: string): Promise<T | null> {
 
   const baseUrl = getKoakademyBaseUrl();
   const url = `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+  const isDev = process.env.NODE_ENV === "development";
 
   try {
     const response = await fetch(url, {
@@ -56,7 +57,7 @@ async function fetchKoakademyJson<T>(path: string): Promise<T | null> {
       headers: {
         Accept: "application/json",
       },
-      next: { revalidate: REVALIDATE_SECONDS },
+      ...(isDev ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_SECONDS } }),
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
@@ -72,6 +73,14 @@ async function fetchKoakademyJson<T>(path: string): Promise<T | null> {
   }
 }
 
+type LegacyPublicSettingsPayload = {
+  online_enrollment_enabled?: boolean;
+  school_portal_maintenance?: boolean;
+  school_portal_url?: string;
+  school_year_string?: string;
+  semester_name?: string;
+};
+
 export const fetchKoakademyEnrollmentStatus = cache(
   async (): Promise<KoakademyEnrollmentStatus> => {
     const fallback = getDefaultEnrollmentStatus();
@@ -79,23 +88,47 @@ export const fetchKoakademyEnrollmentStatus = cache(
       "/api/v1/public/enrollment-status",
     );
 
-    if (!data) {
-      return fallback;
+    if (data) {
+      return {
+        ...fallback,
+        ...data,
+        source: "live",
+        shs_online_enrollment_enabled: false,
+        shs_enrollment_mode: "custom_inquiry",
+        portal_url: (data.portal_url || fallback.portal_url).replace(/\/+$/, ""),
+        open_course_codes: Array.isArray(data.open_course_codes)
+          ? data.open_course_codes.map((code) => code.toUpperCase())
+          : [],
+        open_courses: Array.isArray(data.open_courses) ? data.open_courses : [],
+        discounts: Array.isArray(data.discounts) ? data.discounts : [],
+      };
     }
 
-    return {
-      ...fallback,
-      ...data,
-      source: "live",
-      shs_online_enrollment_enabled: false,
-      shs_enrollment_mode: "custom_inquiry",
-      portal_url: (data.portal_url || fallback.portal_url).replace(/\/+$/, ""),
-      open_course_codes: Array.isArray(data.open_course_codes)
-        ? data.open_course_codes.map((code) => code.toUpperCase())
-        : [],
-      open_courses: Array.isArray(data.open_courses) ? data.open_courses : [],
-      discounts: Array.isArray(data.discounts) ? data.discounts : [],
-    };
+    // Backwards-compatible fallback to Koakademy's pre-existing /api/v1/public/settings
+    const legacy = await fetchKoakademyJson<LegacyPublicSettingsPayload>(
+      "/api/v1/public/settings",
+    );
+
+    if (legacy) {
+      const onlineOpen = Boolean(
+        legacy.online_enrollment_enabled && !legacy.school_portal_maintenance,
+      );
+      return {
+        ...fallback,
+        source: "live",
+        online_enrollment_enabled: Boolean(legacy.online_enrollment_enabled),
+        college_enrollment_enabled: onlineOpen,
+        tesda_enrollment_enabled: onlineOpen,
+        shs_online_enrollment_enabled: false,
+        shs_enrollment_mode: "custom_inquiry",
+        portal_maintenance: Boolean(legacy.school_portal_maintenance),
+        portal_url: (legacy.school_portal_url || fallback.portal_url).replace(/\/+$/, ""),
+        school_year: legacy.school_year_string || fallback.school_year,
+        semester: legacy.semester_name || fallback.semester,
+      };
+    }
+
+    return fallback;
   },
 );
 

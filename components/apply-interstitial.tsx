@@ -82,6 +82,7 @@ export default function ApplyInterstitial({
     portalUrl: enrollmentStatus?.portal_url,
     type: portalType,
     courseCode: requestedCourse,
+    programTitle: requestedProgram,
   });
 
   useEffect(() => {
@@ -260,6 +261,33 @@ export default function ApplyInterstitial({
             </div>
           </div>
         )}
+
+        {/* Prefilled Application Summary */}
+        {portalType || requestedCourse || requestedProgram ? (
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/70 p-4 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-900">
+              <Sparkles className="size-3.5 text-emerald-700" />
+              <span>Prefilled Enrollment Values Ready</span>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {portalType ? (
+                <span className="rounded-full bg-white border border-emerald-500/30 px-3 py-1 font-medium text-emerald-950">
+                  Track: <strong>{portalType === "tesda" ? "TESDA Tech-Voc" : "College Degree"}</strong>
+                </span>
+              ) : null}
+              {requestedCourse ? (
+                <span className="rounded-full bg-white border border-emerald-500/30 px-3 py-1 font-mono font-semibold text-emerald-950">
+                  Code: {requestedCourse.toUpperCase()}
+                </span>
+              ) : null}
+              {requestedProgram ? (
+                <span className="rounded-full bg-white border border-emerald-500/30 px-3 py-1 font-medium text-emerald-950">
+                  Program: {requestedProgram}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
 
         {/* SHS Clarification Strip */}
         <div className="rounded-xl border border-[#242854]/20 bg-[#242854]/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -134,6 +134,7 @@ export type CourseEnrollmentAction = {
 
 export type CourseEnrollmentBadge = {
   label: string;
+  detail?: string;
   tone: "open" | "shs" | "inquiry" | "closed";
   pulse?: boolean;
 };

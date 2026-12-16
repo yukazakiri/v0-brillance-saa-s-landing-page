@@ -118,14 +118,68 @@ describe("SHS Custom Inquiry & Course Enrollment Actions", () => {
         portalUrl: "https://portal.dccp.edu.ph/",
         type: "college",
         courseCode: "bsit",
+        programTitle: "BS Information Technology",
       }),
-      "https://portal.dccp.edu.ph/enrollment?type=college&course=BSIT",
+      "https://portal.dccp.edu.ph/enrollment?type=college&course=BSIT&program=BS+Information+Technology",
     );
 
     assert.equal(
       buildEnrollmentApplyHref({ level: "shs", courseCode: "STEM" }),
       "/apply?type=shs&course=STEM",
     );
+  });
+
+  it("matches open Koakademy courses by normalized title and prefills exact Koakademy course code", () => {
+    const statusWithOpenCourses: KoakademyEnrollmentStatus = {
+      ...liveOpenStatus,
+      tesda_enrollment_enabled: true,
+      open_course_codes: ["DHRT"],
+      open_courses: [
+        {
+          id: 7,
+          code: "DHRT",
+          title: "Diploma in Hotel and Restaurant Technology",
+          curriculum_kind: "tesda_qualification",
+          department_code: "TESDA",
+          department_name: "TESDA",
+          tuition_per_unit: null,
+          lab_per_unit: null,
+          program_fee: 15000,
+          miscellaneous_fee: 3500,
+          duration_years: 2,
+          duration_hours: null,
+        },
+      ],
+    };
+
+    const action = resolveCourseEnrollmentAction(
+      {
+        title: "Diploma in Hotel and Restaurant Technology (DHRT)",
+        category: "tesda",
+        code: undefined,
+        cta: {
+          label: "Apply for DHRT",
+          url: "https://www.dccp.edu.ph/apply",
+        },
+      },
+      statusWithOpenCourses,
+    );
+
+    assert.equal(action.mode, "online_portal");
+    assert.equal(
+      action.href,
+      "/apply?type=tesda&course=DHRT&program=Diploma+in+Hotel+and+Restaurant+Technology+%28DHRT%29",
+    );
+
+    const closedCourseBadge = resolveCourseEnrollmentBadge(
+      {
+        title: "Diploma in Culinary Arts Technology (DCAT)",
+        category: "tesda",
+        code: "DCAT",
+      },
+      statusWithOpenCourses,
+    );
+    assert.equal(closedCourseBadge.tone, "closed");
   });
 });
 

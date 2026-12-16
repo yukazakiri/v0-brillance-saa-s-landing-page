@@ -10,11 +10,10 @@ import {
 } from "lucide-react";
 
 import ContactCtaBar from "@/components/contact-cta-bar";
-import EnrollmentStatusBadge from "@/components/banners/enrollment-status-badge";
+import { InteractiveEnrollmentTag } from "@/components/banners/enrollment-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { resolveCourseEnrollmentBadge } from "@/lib/banners/resolver";
 import type { KoakademyEnrollmentStatus } from "@/lib/koakademy/types";
 import type { Course } from "@/lib/sanity/types";
 import { getImageAlt, getImageUrl } from "@/lib/sanity/image";
@@ -82,7 +81,6 @@ function ProgramCard({
   const studyLoad = program.creditHours
     ? `${program.creditHours} Units`
     : program.trainingHours ?? "Not listed";
-  const statusBadge = resolveCourseEnrollmentBadge(program, enrollmentStatus);
 
   return (
     <article className="group relative flex flex-col justify-between rounded-2xl border border-border bg-card overflow-hidden shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
@@ -102,7 +100,10 @@ function ProgramCard({
               <Badge variant="outline" className="bg-background/85 font-mono text-[10px] uppercase backdrop-blur-md">
                 {program.credential || "Program"}
               </Badge>
-              <EnrollmentStatusBadge badge={statusBadge} />
+              <InteractiveEnrollmentTag
+                course={program}
+                enrollmentStatus={enrollmentStatus}
+              />
             </div>
 
             {program.badge && (

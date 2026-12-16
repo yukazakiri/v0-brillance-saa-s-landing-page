@@ -1,5 +1,6 @@
 import type {
   KoakademyEnrollmentStatus,
+  KoakademyOpenCourse,
   KoakademyPublicAnnouncement,
 } from "@/lib/koakademy/types";
 import type { Course, EmergencyAlert } from "@/lib/sanity/types";
@@ -81,6 +82,7 @@ export function buildPortalEnrollmentUrl(options: {
   portalUrl?: string;
   type?: "college" | "tesda" | null;
   courseCode?: string | null;
+  programTitle?: string | null;
 }): string {
   const base = (options.portalUrl || DEFAULT_PORTAL_URL).replace(/\/+$/, "");
   const params = new URLSearchParams();
@@ -90,12 +92,61 @@ export function buildPortalEnrollmentUrl(options: {
   if (options.courseCode && options.courseCode.trim().length > 0) {
     params.set("course", options.courseCode.trim().toUpperCase());
   }
+  if (options.programTitle && options.programTitle.trim().length > 0) {
+    params.set("program", options.programTitle.trim());
+  }
   const query = params.toString();
   return `${base}/enrollment${query ? `?${query}` : ""}`;
 }
 
+function normalizeCourseMatchKey(value?: string | null): string {
+  if (!value) return "";
+  return value
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+export function matchKoakademyOpenCourse(
+  course: Pick<Course, "category" | "code" | "credential"> & { title?: string },
+  status: KoakademyEnrollmentStatus | null | undefined,
+): KoakademyOpenCourse | undefined {
+  if (!status?.open_courses?.length) return undefined;
+
+  const codeKey = course.code?.trim().toUpperCase();
+  const credentialKey = course.credential?.trim().toUpperCase();
+  const titleKey = normalizeCourseMatchKey(course.title);
+
+  // 1. Exact course code match
+  if (codeKey) {
+    const byCode = status.open_courses.find(
+      (open) => open.code.trim().toUpperCase() === codeKey,
+    );
+    if (byCode) return byCode;
+  }
+
+  // 2. Credential code match (e.g., BSIT)
+  if (credentialKey) {
+    const byCredential = status.open_courses.find(
+      (open) => open.code.trim().toUpperCase() === credentialKey,
+    );
+    if (byCredential) return byCredential;
+  }
+
+  // 3. Normalized title match (handles parenthetical suffixes like "(DHRT)")
+  if (titleKey) {
+    const byTitle = status.open_courses.find(
+      (open) => normalizeCourseMatchKey(open.title) === titleKey,
+    );
+    if (byTitle) return byTitle;
+  }
+
+  return undefined;
+}
+
 export function isCourseOpenInKoakademy(
-  course: Pick<Course, "category" | "code">,
+  course: Pick<Course, "category" | "code" | "credential"> & { title?: string },
   status: KoakademyEnrollmentStatus | null | undefined,
 ): boolean {
   if (course.category === "shs" || course.category === "short") {
@@ -119,6 +170,11 @@ export function isCourseOpenInKoakademy(
     return false;
   }
 
+  // When Koakademy returns explicit open courses, verify this specific course is among them
+  if (status.open_courses.length > 0) {
+    return Boolean(matchKoakademyOpenCourse(course, status));
+  }
+
   if (status.open_course_codes.length > 0 && course.code) {
     return status.open_course_codes.includes(course.code.trim().toUpperCase());
   }
@@ -127,7 +183,10 @@ export function isCourseOpenInKoakademy(
 }
 
 export function resolveCourseEnrollmentAction(
-  course: Pick<Course, "title" | "category" | "code" | "enrollmentCtaMode" | "cta">,
+  course: Pick<
+    Course,
+    "title" | "category" | "code" | "credential" | "enrollmentCtaMode" | "cta"
+  >,
   status: KoakademyEnrollmentStatus | null | undefined,
 ): CourseEnrollmentAction {
   // Senior High School NEVER uses Koakademy online enrollment -> always Custom Inquiry
@@ -164,6 +223,7 @@ export function resolveCourseEnrollmentAction(
     };
   }
 
+  const matchedOpenCourse = matchKoakademyOpenCourse(course, status);
   const isOpen = isCourseOpenInKoakademy(course, status);
 
   if (!isOpen && status?.source === "live") {
@@ -181,36 +241,52 @@ export function resolveCourseEnrollmentAction(
     };
   }
 
+  const effectiveLevel: AcademicLevel =
+    matchedOpenCourse?.curriculum_kind === "tesda_qualification"
+      ? "tesda"
+      : course.category;
+
+  const defaultApplyHref = buildEnrollmentApplyHref({
+    level: effectiveLevel,
+    courseCode: matchedOpenCourse?.code || course.code,
+    courseTitle: course.title,
+  });
+
+  const customCtaUrl = course.cta?.url?.trim();
+  const isGenericApplyOrEnrollmentUrl =
+    !customCtaUrl ||
+    /^\/apply(\?.*)?$/i.test(customCtaUrl) ||
+    /^https?:\/\/(www\.)?dccp\.edu\.ph\/apply(\?.*)?$/i.test(customCtaUrl) ||
+    /^https?:\/\/portal\.dccp\.edu\.ph\/enrollment(\?.*)?$/i.test(customCtaUrl);
+
   return {
     mode: "online_portal",
     label: course.cta?.label || "Enroll Online",
-    sublabel: status?.source === "live"
-      ? `Online enrollment is open for ${status.semester}, SY ${status.school_year}.`
-      : "Continue to our secure DCCP student portal to complete online enrollment.",
-    href:
-      course.cta?.url ||
-      buildEnrollmentApplyHref({
-        level: course.category,
-        courseCode: course.code,
-        courseTitle: course.title,
-      }),
+    sublabel:
+      status?.source === "live"
+        ? `Online enrollment is open for ${status.semester}, SY ${status.school_year}.`
+        : "Continue to our secure DCCP student portal to complete online enrollment.",
+    href: isGenericApplyOrEnrollmentUrl ? defaultApplyHref : customCtaUrl,
     inquiryPreset: {
-      level: course.category,
-      courseCode: course.code,
+      level: effectiveLevel,
+      courseCode: matchedOpenCourse?.code || course.code,
       courseTitle: course.title,
-      source: `course:${course.code || course.title}`,
+      source: `course:${matchedOpenCourse?.code || course.code || course.title}`,
       mode: "general_inquiry",
     },
   };
 }
 
 export function resolveCourseEnrollmentBadge(
-  course: Pick<Course, "category" | "code" | "enrollmentCtaMode">,
+  course: Pick<Course, "category" | "code" | "credential" | "enrollmentCtaMode"> & {
+    title?: string;
+  },
   status: KoakademyEnrollmentStatus | null | undefined,
 ): CourseEnrollmentBadge {
   if (course.category === "shs") {
     return {
-      label: "SHS Inquiry & Vouchers Open",
+      label: "SHS Inquiry Open",
+      detail: "DepEd Vouchers Accepted",
       tone: "shs",
       pulse: true,
     };
@@ -233,6 +309,7 @@ export function resolveCourseEnrollmentBadge(
   if (isCourseOpenInKoakademy(course, status)) {
     return {
       label: "Enrollment Open",
+      detail: `${status.semester} · SY ${status.school_year}`,
       tone: "open",
       pulse: true,
     };

@@ -36,9 +36,9 @@ import CourseQuickViewModal from "@/components/course-quick-view-modal"
 import CourseComparisonModal from "@/components/course-comparison-modal"
 import CoursePathfinder, { type PathfinderFilters } from "@/components/course-pathfinder"
 import CourseOfferBanner from "@/components/banners/course-offer-banner"
-import EnrollmentStatusBadge from "@/components/banners/enrollment-status-badge"
+import { InteractiveEnrollmentTag } from "@/components/banners/enrollment-status-badge"
 import CourseApplyAction from "@/components/admissions/course-apply-action"
-import { resolveCourseEnrollmentBadge } from "@/lib/banners/resolver"
+import { isCourseOpenInKoakademy } from "@/lib/banners/resolver"
 import type { ResolvedBanner } from "@/lib/banners/types"
 import type { KoakademyEnrollmentStatus } from "@/lib/koakademy/types"
 import { hasCourseFinancialAidInfo } from "@/lib/sanity/course-formatters"
@@ -57,7 +57,7 @@ type CourseCatalogProps = {
 }
 
 type CategoryKey = "all" | "ched" | "tesda" | "shs" | "short"
-type QuickFilterKey = "all" | "scholarship" | SubjectArea | "fast-track"
+type QuickFilterKey = "all" | "open-now" | "scholarship" | SubjectArea | "fast-track"
 type SortKey = "featured" | "duration-asc" | "duration-desc" | "name"
 type ViewMode = "editorial" | "ledger"
 
@@ -70,6 +70,7 @@ const CATEGORY_META: Record<Exclude<CategoryKey, "all">, string> = {
 
 const QUICK_FILTERS: Array<{ key: QuickFilterKey; label: string; icon?: any }> = [
   { key: "all", label: "All Pathways" },
+  { key: "open-now", label: "Enrollment Open Now" },
   { key: "scholarship", label: "Financial aid info", icon: Sparkles },
   { key: "tech", label: "Tech & Computing" },
   { key: "business", label: "Business & Management" },
@@ -131,6 +132,12 @@ export default function CourseCatalog({
     return list
   }, [courses])
 
+  // Count of courses dynamically open for online enrollment in Koakademy
+  const openEnrollmentCount = useMemo(
+    () => courses.filter((c) => isCourseOpenInKoakademy(c, enrollmentStatus)).length,
+    [courses, enrollmentStatus],
+  )
+
   // Filtered and Sorted courses
   const filteredCourses = useMemo(() => {
     let result = courses.filter((course) => {
@@ -138,6 +145,7 @@ export default function CourseCatalog({
       if (category !== "all" && course.category !== category) return false
 
       // Quick filter
+      if (quickFilter === "open-now" && !isCourseOpenInKoakademy(course, enrollmentStatus)) return false
       if (quickFilter === "scholarship" && !hasCourseFinancialAidInfo(course)) return false
       if (quickFilter === "fast-track") {
         if (!isFastTrackDuration(course.duration)) return false
@@ -184,7 +192,7 @@ export default function CourseCatalog({
     })
 
     return result
-  }, [category, quickFilter, normalizedQuery, sortBy, courses])
+  }, [category, quickFilter, normalizedQuery, sortBy, courses, enrollmentStatus])
 
   // Comparison Handlers
   const toggleComparison = (id: string) => {
@@ -231,6 +239,44 @@ export default function CourseCatalog({
 
   return (
     <div className="w-full flex flex-col gap-8">
+      {/* Live Dynamic Enrollment Status Bar */}
+      {enrollmentStatus?.source === "live" ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-50/70 px-4 sm:px-5 py-3.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 text-emerald-950">
+            <span className="relative flex size-2 shrink-0" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+              <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />
+            </span>
+            <span className="font-semibold">
+              {openEnrollmentCount > 0
+                ? `${openEnrollmentCount} ${openEnrollmentCount === 1 ? "Program" : "Programs"} Open for Online Enrollment`
+                : "Online Enrollment Window Currently Closed"}
+            </span>
+            <span className="font-mono text-[11px] text-emerald-800/80">
+              · {enrollmentStatus.semester}, SY {enrollmentStatus.school_year}
+            </span>
+          </div>
+          {openEnrollmentCount > 0 ? (
+            <button
+              type="button"
+              onClick={() =>
+                setQuickFilter((prev) => (prev === "open-now" ? "all" : "open-now"))
+              }
+              className={cn(
+                "self-start sm:self-auto rounded-full px-3.5 py-1 text-[11px] font-semibold transition-colors",
+                quickFilter === "open-now"
+                  ? "bg-emerald-700 text-white"
+                  : "bg-white text-emerald-900 border border-emerald-500/30 hover:bg-emerald-100",
+              )}
+            >
+              {quickFilter === "open-now"
+                ? "Showing Open Programs ✓"
+                : "Filter to Open Programs →"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {activeCategoryBanners.length > 0 ? (
         <CourseOfferBanner banners={activeCategoryBanners} />
       ) : null}
@@ -317,9 +363,10 @@ export default function CourseCatalog({
         {/* Secondary: Quick Filter & Sort */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground pt-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            {QUICK_FILTERS.filter(({ key }) =>
-              !isSubjectArea(key) || courses.some((course) => hasSubjectArea(course, key)),
-            ).map((qf) => {
+            {QUICK_FILTERS.filter(({ key }) => {
+              if (key === "open-now") return openEnrollmentCount > 0
+              return !isSubjectArea(key) || courses.some((course) => hasSubjectArea(course, key))
+            }).map((qf) => {
               const isSelected = quickFilter === qf.key
               return (
                 <button
@@ -330,10 +377,12 @@ export default function CourseCatalog({
                     "px-2.5 py-1 text-xs transition-colors rounded-md",
                     isSelected
                       ? "bg-muted text-foreground font-medium"
-                      : "hover:text-foreground"
+                      : qf.key === "open-now"
+                        ? "text-emerald-800 font-medium hover:bg-emerald-50"
+                        : "hover:text-foreground"
                   )}
                 >
-                  {qf.label}
+                  {qf.key === "open-now" ? `${qf.label} (${openEnrollmentCount})` : qf.label}
                 </button>
               )
             })}
@@ -398,7 +447,6 @@ export default function CourseCatalog({
             const cleanSummary = course.summary
 
             const roles = (course.careerPaths || course.outcomes || []).slice(0, 2)
-            const statusBadge = resolveCourseEnrollmentBadge(course, enrollmentStatus)
 
             return (
               <article
@@ -422,7 +470,11 @@ export default function CourseCatalog({
                       </span>
                       <span>·</span>
                       <span>{course.duration}</span>
-                      <EnrollmentStatusBadge badge={statusBadge} />
+                      <InteractiveEnrollmentTag
+                        course={course}
+                        enrollmentStatus={enrollmentStatus}
+                        showDetail
+                      />
                       {hasCourseFinancialAidInfo(course) && (
                         <>
                           <span>·</span>

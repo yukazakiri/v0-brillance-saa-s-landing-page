@@ -24,12 +24,11 @@ import CourseApplyAction from "@/components/admissions/course-apply-action"
 import EnrollmentChecklist from "@/components/admissions/enrollment-checklist"
 import TuitionEstimator from "@/components/admissions/tuition-estimator"
 import CourseOfferBanner from "@/components/banners/course-offer-banner"
-import EnrollmentStatusBadge from "@/components/banners/enrollment-status-badge"
+import { InteractiveEnrollmentTag } from "@/components/banners/enrollment-status-badge"
 import FloatingOfferBanner from "@/components/banners/floating-offer-banner"
 import CollegeHeader from "@/components/college-header"
 import FooterSection from "@/components/footer-section"
 import { loadPageBanners } from "@/lib/banners/data"
-import { resolveCourseEnrollmentBadge } from "@/lib/banners/resolver"
 import { buildImageUrl } from "@/lib/sanity/image"
 import { formatCourseDeliveryMode } from "@/lib/sanity/course-formatters"
 import {
@@ -157,10 +156,10 @@ export default async function CourseDetailPage({
     title: course.title,
     category: course.offeringCategory,
     code: course.code,
+    credential: course.credential,
     enrollmentCtaMode: course.enrollmentCtaMode,
     cta: course.cta,
   }
-  const statusBadge = resolveCourseEnrollmentBadge(courseForAction, enrollmentStatus)
 
   const allCareerRoles = Array.from(
     new Set([
@@ -203,7 +202,11 @@ export default async function CourseDetailPage({
                   {categoryInfo.label}
                   {course.credential && ` · ${course.credential}`}
                 </span>
-                <EnrollmentStatusBadge badge={statusBadge} />
+                <InteractiveEnrollmentTag
+                  course={courseForAction}
+                  enrollmentStatus={enrollmentStatus}
+                  showDetail
+                />
               </div>
               <h1 className="mt-2 font-serif text-3xl sm:text-5xl md:text-6xl font-normal tracking-tight text-foreground leading-[1.08]">
                 {course.title}
