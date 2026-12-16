@@ -21,6 +21,8 @@ import {
 } from "lucide-react"
 
 import CourseApplyAction from "@/components/admissions/course-apply-action"
+import EnrollmentChecklist from "@/components/admissions/enrollment-checklist"
+import TuitionEstimator from "@/components/admissions/tuition-estimator"
 import CourseOfferBanner from "@/components/banners/course-offer-banner"
 import EnrollmentStatusBadge from "@/components/banners/enrollment-status-badge"
 import FloatingOfferBanner from "@/components/banners/floating-offer-banner"
@@ -395,22 +397,28 @@ export default async function CourseDetailPage({
             </section>
           )}
 
-          {/* Minimalist Enrollment Checklist */}
-          {course.admissionsRequirements && course.admissionsRequirements.length > 0 && (
-            <section className="flex flex-col gap-4 pt-8 border-t border-border/60">
-              <h2 className="font-serif text-2xl font-normal text-foreground">
-                Admissions Requirements
-              </h2>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-muted-foreground list-none">
-                {course.admissionsRequirements.map((req, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <span className="font-mono text-muted-foreground/60">{idx + 1}.</span>
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {/* Interactive Tuition & Voucher Estimator */}
+          <TuitionEstimator
+            defaultLevel={course.offeringCategory}
+            lockedLevel
+            courseCode={course.code}
+            courseTitle={course.title}
+            enrollmentStatus={enrollmentStatus}
+          />
+
+          {/* Interactive Enrollment Requirements Checklist */}
+          <EnrollmentChecklist
+            defaultTrack={
+              course.offeringCategory === "shs"
+                ? "shs"
+                : course.offeringCategory === "tesda"
+                  ? "tesda"
+                  : "freshman"
+            }
+            customItems={course.admissionsRequirements}
+            courseCode={course.code}
+            courseTitle={course.title}
+          />
 
           {/* Simple Bottom CTA */}
           <section className="pt-10 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

@@ -8,6 +8,7 @@ import type { Settings } from "@/lib/sanity/types";
 // Revalidate page every 60 seconds to pick up new Sanity content
 export const revalidate = 60;
 
+import HomepagePathfinderSection from "@/components/admissions/homepage-pathfinder-section";
 import CourseOfferBanner from "@/components/banners/course-offer-banner";
 import FloatingOfferBanner from "@/components/banners/floating-offer-banner";
 import CTASection from "@/components/cta-section";
@@ -78,6 +79,10 @@ export default async function LandingPage() {
             siteSettings.contactDirectory?.find((c) => Boolean(c.email))?.email ??
             siteSettings.contactDirectory?.[0]?.email,
         }}
+      />
+      <HomepagePathfinderSection
+        courses={courses}
+        enrollmentStatus={enrollmentStatus}
       />
       {/*<FacultyStaffSection />*/}
       <div id="faq-journey" className="w-full">

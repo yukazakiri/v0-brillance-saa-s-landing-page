@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import EnrollmentChecklist from "@/components/admissions/enrollment-checklist";
 import ApplyInterstitial from "@/components/apply-interstitial";
 import CollegeHeader from "@/components/college-header";
 import FooterSection from "@/components/footer-section";
@@ -52,13 +53,27 @@ export default async function ApplyPage({
         enrollmentStatus={enrollmentStatus}
       />
 
-      <main className="w-full flex flex-col items-center pt-36 pb-20 min-h-screen px-4">
+      <main className="w-full flex flex-col items-center gap-10 pt-36 pb-20 min-h-screen px-4">
         <ApplyInterstitial
           requestedType={requestedType}
           requestedCourse={requestedCourse}
           requestedProgram={requestedProgram}
           enrollmentStatus={enrollmentStatus}
         />
+
+        <div className="w-full max-w-3xl">
+          <EnrollmentChecklist
+            defaultTrack={
+              requestedType?.toLowerCase() === "shs"
+                ? "shs"
+                : requestedType?.toLowerCase() === "tesda"
+                  ? "tesda"
+                  : "freshman"
+            }
+            courseCode={requestedCourse}
+            courseTitle={requestedProgram}
+          />
+        </div>
       </main>
 
       <FooterSection settings={siteSettings} />
