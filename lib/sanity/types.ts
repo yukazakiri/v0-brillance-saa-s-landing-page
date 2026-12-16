@@ -413,6 +413,7 @@ export interface SanityCourse {
     label?: string;
     url?: string;
   };
+  enrollmentCtaMode?: "auto" | "online_portal" | "custom_inquiry";
   outcomes?: string[];
   seo?: {
     metaTitle?: string;
@@ -425,6 +426,7 @@ export interface SanityCourse {
 export interface Course {
   id: string;
   slug: string;
+  code?: string;
   title: string;
   category: "ched" | "tesda" | "short" | "shs";
   subjectAreas?: string[] | null;
@@ -465,6 +467,34 @@ export interface Course {
     label?: string;
     url?: string;
   };
+  enrollmentCtaMode?: "auto" | "online_portal" | "custom_inquiry";
+}
+
+export interface SanityEvent {
+  _id: string;
+  _type: "event";
+  title: string;
+  slug?: string;
+  summary?: string;
+  eventType?: string;
+  startDate: string;
+  endDate?: string;
+  allDay?: boolean;
+  format?: "in-person" | "virtual" | "hybrid";
+  location?: {
+    building?: string;
+    room?: string;
+    address?: string;
+    mapUrl?: string;
+  };
+  registration?: {
+    isRequired?: boolean;
+    url?: string;
+    deadline?: string;
+    capacity?: number;
+  };
+  featured?: boolean;
+  status?: "draft" | "published" | "cancelled";
 }
 
 // Student Portal Page types

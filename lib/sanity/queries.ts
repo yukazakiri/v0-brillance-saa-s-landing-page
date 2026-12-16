@@ -1,13 +1,16 @@
+import { cache } from "react";
 import { groq } from "next-sanity";
 
 import { client } from "./client";
 import { getImageUrl } from "./image";
+import type { SanityCampaignBanner } from "@/lib/banners/types";
 import type {
   AdjacentPosts,
   AdjacentPostSummary,
   Article,
   Course,
   SanityCourse,
+  SanityEvent,
   SanityFAQ,
   SanityMuxVideoAsset,
   SanityPhotoGallery,
@@ -513,6 +516,7 @@ const COURSES_QUERY = groq`
     applicationDeadlines,
     admissionsContact,
     cta,
+    enrollmentCtaMode,
     status
   }
 `;
@@ -521,6 +525,7 @@ function mapSanityCourseToCourse(course: SanityCourse): Course {
   return {
     id: course._id,
     slug: course.slug?.current || course._id,
+    code: course.code,
     title: course.title,
     category: course.offeringCategory,
     subjectAreas: course.subjectAreas,
@@ -550,6 +555,7 @@ function mapSanityCourseToCourse(course: SanityCourse): Course {
     applicationDeadlines: course.applicationDeadlines,
     admissionsContact: course.admissionsContact,
     cta: course.cta,
+    enrollmentCtaMode: course.enrollmentCtaMode,
   };
 }
 
@@ -630,6 +636,7 @@ const COURSE_BY_SLUG_QUERY = groq`
     intakeSchedule,
     admissionsContact,
     cta,
+    enrollmentCtaMode,
     seo {
       metaTitle,
       metaDescription,
@@ -991,3 +998,121 @@ export async function fetchPhotoGalleriesByPostId(
     return [];
   }
 }
+
+// Campaign & Offer Banners Query
+const CAMPAIGN_BANNERS_QUERY = groq`
+  *[_type == "campaignBanner" && isActive == true]
+  | order(coalesce(priority, 50) desc, _updatedAt desc)
+  {
+    _id,
+    _type,
+    title,
+    eyebrow,
+    headline,
+    message,
+    badgeText,
+    ctaLabel,
+    ctaActionType,
+    ctaLevel,
+    ctaCourseCode,
+    ctaUrl,
+    secondaryCtaLabel,
+    secondaryCtaUrl,
+    image {
+      asset->{
+        _id,
+        url,
+        metadata {
+          dimensions,
+          lqip
+        }
+      },
+      alt,
+      externalUrl
+    },
+    placement,
+    theme,
+    dismissible,
+    frequencyDays,
+    scope,
+    targetLevels,
+    "targetCourses": targetCourses[]->{
+      _id,
+      "slug": slug.current,
+      code,
+      title
+    },
+    targetRoutes,
+    isActive,
+    priority,
+    startsAt,
+    endsAt,
+    showCountdown,
+    koakademySync,
+    koakademyCourseCodes,
+    closedFallbackMode
+  }
+`;
+
+export const fetchCampaignBanners = cache(
+  async (): Promise<SanityCampaignBanner[]> => {
+    try {
+      const banners = await client.fetch<SanityCampaignBanner[]>(
+        CAMPAIGN_BANNERS_QUERY,
+      );
+      return Array.isArray(banners) ? banners : [];
+    } catch (error) {
+      console.error("Error fetching campaign banners:", error);
+      return [];
+    }
+  },
+);
+
+// Upcoming Campus Events Query
+const UPCOMING_EVENTS_QUERY = groq`
+  *[_type == "event" && status == "published" && startDate >= $fromDate]
+  | order(startDate asc)[0...$limit]
+  {
+    _id,
+    _type,
+    title,
+    "slug": slug.current,
+    summary,
+    eventType,
+    startDate,
+    endDate,
+    allDay,
+    format,
+    location {
+      building,
+      room,
+      address,
+      mapUrl
+    },
+    registration {
+      isRequired,
+      url,
+      deadline,
+      capacity
+    },
+    featured,
+    status
+  }
+`;
+
+export const fetchUpcomingEvents = cache(
+  async (limit = 10): Promise<SanityEvent[]> => {
+    try {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const events = await client.fetch<SanityEvent[]>(UPCOMING_EVENTS_QUERY, {
+        fromDate: today.toISOString(),
+        limit,
+      });
+      return Array.isArray(events) ? events : [];
+    } catch (error) {
+      console.error("Error fetching upcoming events:", error);
+      return [];
+    }
+  },
+);
