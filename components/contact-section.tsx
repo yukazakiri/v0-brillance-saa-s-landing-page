@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { ArrowRight, Clock, Mail, MapPin, Phone, Sparkles } from "lucide-react"
 
+import { ADMISSIONS_EMAIL } from "@/lib/admissions-contact"
+
 import ContactForm from "@/components/contact-form"
 import type { Settings } from "@/lib/sanity/types"
 
@@ -19,7 +21,7 @@ export default function ContactSection({ settings, className }: ContactSectionPr
     settings?.contactDirectory?.[0]
 
   const phone = primaryContact?.phone || "+63 (74) 442-1234"
-  const email = primaryContact?.email || "baguio-campus@dccph.edu.ph"
+  const email = primaryContact?.email || ADMISSIONS_EMAIL
   const hours = primaryContact?.hours || "Mon - Fri: 8:00 AM - 5:00 PM (PHT)"
 
   return (
