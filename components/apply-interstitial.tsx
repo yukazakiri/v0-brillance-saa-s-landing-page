@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, ExternalLink, GraduationCap, Info, Loader2, X } from "lucide-react"
+import { ADMISSIONS_EMAIL } from "@/lib/admissions-contact"
 import { ApplyButton } from "@/components/ui/apply-button"
 
 export default function ApplyInterstitial() {
@@ -157,7 +158,12 @@ export default function ApplyInterstitial() {
               <div className="p-2 bg-muted rounded-full">
                 <CheckCircle2 className="w-4 h-4 text-[#1a3a52]" />
               </div>
-              <span>Email: baguio-campus@dccph.edu.ph</span>
+              <span>
+                Email:{" "}
+                <a href={`mailto:${ADMISSIONS_EMAIL}`} className="underline underline-offset-2">
+                  {ADMISSIONS_EMAIL}
+                </a>
+              </span>
             </div>
           </div>
         </section>
