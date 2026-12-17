@@ -23,6 +23,7 @@ import FooterSection from "@/components/footer-section";
 import { Button } from "@/components/ui/button";
 import { loadPageBanners } from "@/lib/banners/data";
 import { fetchUnifiedCampusEvents } from "@/lib/events/unified-events";
+import { ADMISSIONS_EMAIL } from "@/lib/admissions-contact";
 import { fetchSettings } from "@/lib/sanity/queries";
 import type { Settings } from "@/lib/sanity/types";
 
@@ -56,7 +57,7 @@ export default async function ParentsPage() {
     siteSettings.contactDirectory?.find((c) => Boolean(c.phone || c.email)) ??
     siteSettings.contactDirectory?.[0];
   const phone = primaryContact?.phone || "+63 74 442 2222";
-  const email = primaryContact?.email || "baguio-campus@dccph.edu.ph";
+  const email = primaryContact?.email || ADMISSIONS_EMAIL;
 
   return (
     <>
