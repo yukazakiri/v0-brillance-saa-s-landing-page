@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/animate-ui/components/radix/dialog";
+import { ADMISSIONS_EMAIL } from "@/lib/admissions-contact";
 import { ApplyButton } from "@/components/ui/apply-button";
 
 type ApplicationModalProps = {
@@ -92,7 +93,7 @@ export default function ApplicationModal({
 
           <div className="text-center">
             <p className="text-xs text-gray-500">
-              Need help? Contact us at baguio-campus@dccph.edu.ph or +63 74 442 2222
+              Need help? Contact us at {ADMISSIONS_EMAIL} or +63 74 442 2222
             </p>
           </div>
         </div>

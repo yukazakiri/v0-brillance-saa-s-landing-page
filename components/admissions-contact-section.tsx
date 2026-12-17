@@ -3,6 +3,8 @@
 import Link from "next/link"
 import type React from "react"
 
+import { ADMISSIONS_EMAIL } from "@/lib/admissions-contact"
+
 // Badge component for consistency
 function Badge({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
@@ -166,7 +168,7 @@ export default function AdmissionsContactSection() {
                 {
                   icon: "📧",
                   title: "Email",
-                  content: "baguio-campus@dccph.edu.ph",
+                  content: ADMISSIONS_EMAIL,
                 },
                 {
                   icon: "🕐",
