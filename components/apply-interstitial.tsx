@@ -16,6 +16,7 @@ import {
 
 import { CustomInquiryForm } from "@/components/admissions/custom-inquiry-modal";
 import { ApplyButton } from "@/components/ui/apply-button";
+import { ADMISSIONS_EMAIL } from "@/lib/admissions-contact";
 import { trackEvent } from "@/lib/analytics";
 import { buildPortalEnrollmentUrl } from "@/lib/banners/resolver";
 import type { AcademicLevel } from "@/lib/banners/types";
@@ -381,7 +382,12 @@ export default function ApplyInterstitial({
               <div className="p-2 bg-muted rounded-full">
                 <CheckCircle2 className="w-4 h-4 text-[#1a3a52]" />
               </div>
-              <span>Email: baguio-campus@dccph.edu.ph</span>
+              <span>
+                Email:{" "}
+                <a href={`mailto:${ADMISSIONS_EMAIL}`} className="underline underline-offset-2">
+                  {ADMISSIONS_EMAIL}
+                </a>
+              </span>
             </div>
           </div>
         </section>
