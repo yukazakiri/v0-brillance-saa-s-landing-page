@@ -3,7 +3,6 @@ import { ArrowRight, Clock, Mail, MapPin, Phone, Sparkles } from "lucide-react"
 
 import { ADMISSIONS_EMAIL } from "@/lib/admissions-contact"
 
-import ContactForm from "@/components/contact-form"
 import type { Settings } from "@/lib/sanity/types"
 
 interface ContactSectionProps {
@@ -14,13 +13,15 @@ interface ContactSectionProps {
 export default function ContactSection({ settings, className }: ContactSectionProps) {
   const primaryAddress =
     settings?.addresses?.find((a) => Boolean(a.address))?.address ||
-    "123 Education Street, Baguio City, Philippines 2600"
+    "118 Upper Bonifacio Street, Baguio City 2600, Benguet, Philippines"
 
   const primaryContact =
     settings?.contactDirectory?.find((c) => Boolean(c.email || c.phone)) ??
     settings?.contactDirectory?.[0]
 
-  const phone = primaryContact?.phone || "+63 (74) 442-1234"
+  const phone = primaryContact?.phone || "+63 908 814 6729"
+  const phoneDigits = phone.replace(/\D/g, "")
+  const phoneHref = /^(?:\s*\+|\s*\(?63\s*\+)/.test(phone) ? `+${phoneDigits}` : phoneDigits
   const email = primaryContact?.email || ADMISSIONS_EMAIL
   const hours = primaryContact?.hours || "Mon - Fri: 8:00 AM - 5:00 PM (PHT)"
 
@@ -59,15 +60,15 @@ export default function ContactSection({ settings, className }: ContactSectionPr
             Start your conversation with <span className="text-secondary italic">our team.</span>
           </h2>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed font-sans">
-            Have questions about admissions, degree programs, or campus life? Send us a
-            message directly, or reach out to our admissions office in Baguio City.
+            For help with admissions, degree programs, or campus life, email or call our
+            Baguio Admissions Office. To apply, use the online application portal.
           </p>
         </div>
 
-        {/* Content Grid: Contact Details (Left) & Form (Right) */}
-        <div className="grid gap-10 lg:grid-cols-12 lg:gap-12 items-start">
+        {/* Direct admissions contact and application links */}
+        <div className="grid gap-6 lg:grid-cols-2 lg:gap-8 items-start">
           {/* Left Column: Office Info & Quick Contact */}
-          <div className="lg:col-span-5 flex flex-col gap-6">
+          <div className="flex flex-col gap-6">
             <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-xs space-y-6">
               <h3 className="font-serif text-2xl text-foreground font-normal">
                 Admissions Office
@@ -115,7 +116,7 @@ export default function ContactSection({ settings, className }: ContactSectionPr
                   <div className="text-sm">
                     <div className="font-medium text-foreground">Hotline & Phone</div>
                     <a
-                      href={`tel:${phone.replace(/[^0-9+]/g, "")}`}
+                      href={`tel:${phoneHref}`}
                       className="text-primary hover:text-secondary hover:underline transition-colors mt-0.5 inline-block font-mono text-xs"
                     >
                       {phone}
@@ -137,12 +138,13 @@ export default function ContactSection({ settings, className }: ContactSectionPr
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Quick action card: Apply directly */}
+          <div>
             <div className="rounded-2xl border border-secondary/35 bg-gradient-to-br from-card via-card to-secondary/10 p-6 sm:p-8 shadow-xs">
-              <h4 className="font-serif text-xl font-normal text-foreground">
+              <h3 className="font-serif text-2xl font-normal text-foreground">
                 Ready to submit an official application?
-              </h4>
+              </h3>
               <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed font-sans">
                 You can complete your enrollment application online through our admissions
                 portal with document attachments.
@@ -155,11 +157,6 @@ export default function ContactSection({ settings, className }: ContactSectionPr
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
             </div>
-          </div>
-
-          {/* Right Column: The Contact Form */}
-          <div className="lg:col-span-7">
-            <ContactForm />
           </div>
         </div>
       </div>
